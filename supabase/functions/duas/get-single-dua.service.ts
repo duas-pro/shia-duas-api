@@ -32,6 +32,7 @@ export async function getDua(
                 word_count
             ),
             dua_lines (
+                id,
                 line_number,
                 type,
                 repetitions_number,

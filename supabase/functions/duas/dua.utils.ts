@@ -25,6 +25,7 @@ export function formatDuaInfos(duaInfos: DuaInfo[]): {
 export function formatDuaLines(duaLines: DuaLine[]): DuaLineView[] {
     return duaLines.map(duaLine => {
         const line: DuaLineView = {
+            id: duaLine.id,
             line_number: duaLine.line_number,
             translations: duaLine.dua_line_texts.map(t => ({
                 text: t.text,

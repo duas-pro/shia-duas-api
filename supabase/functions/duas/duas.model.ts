@@ -21,6 +21,7 @@ export interface DuaLineTranslation {
 }
 
 export interface DuaLineView {
+  id: number;
   line_number: number;
   begin_of_section?: boolean;
   type?: string;
