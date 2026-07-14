@@ -28,7 +28,9 @@ Deno.serve(async (req: Request) => {
           profile_image_url
         ),
         dua_lines_has_recitations (
-          start_time_in_ms
+          start_time_in_ms,
+          dua_line_id,
+          dua_lines ( line_number )
         )
       `)
       .eq("uuid", uuid);
@@ -57,15 +59,20 @@ Deno.serve(async (req: Request) => {
       console.error("Error while increasing api_calls to " + newApiCallsCount + " for audio " + uuid + ": " + JSON.stringify(increaseError));
     }
 
+    // Sort by the line's line_number so startTimes/lineIds line up with the
+    // verse order (dua_line_id order is not reliable once lines are inserted).
+    const timings = (duaRecitation.dua_lines_has_recitations ?? [])
+      .slice()
+      .sort((a, b) => (a.dua_lines?.line_number ?? 0) - (b.dua_lines?.line_number ?? 0));
+
     const response = {
       uuid: duaRecitation.uuid,
       audio_low_quality_url: duaRecitation.audio_low_quality_url,
       audio_high_quality_url: duaRecitation.audio_high_quality_url,
       duration_in_ms: duaRecitation.duration_in_ms,
       reciter: duaRecitation.reciters,
-      startTimes: duaRecitation.dua_lines_has_recitations.map((l) =>
-        l.start_time_in_ms
-      ) || [],
+      startTimes: timings.map((l) => l.start_time_in_ms),
+      lineIds: timings.map((l) => l.dua_line_id),
     };
 
     return createResponse(200, { "data": response });
