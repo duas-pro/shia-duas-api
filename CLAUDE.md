@@ -77,6 +77,10 @@ Core tables:
 - `posts` + `post_translations` — multi-language blog content
 - `reciters`, `languages`, `tags`, `dua_has_tags` — reference/junction tables
 
+- `audit_log` — change log, filled by the `audit_row()` trigger on all content tables (who, why, old and new values); append-only, readable for full editors. New content tables need the trigger too
+
+Changes to production data go through `../duas-pro-scripts/duaspro/write_rows.py` (reason required, dry run by default). Other service-role writes send an `x-audit` header (format: migration `20270102140000_add_audit_log.sql`), otherwise they are logged as "unknown". Inside SQL: `select set_config('audit.actor', '{"kind":"claude","reason":"…"}', true)`.
+
 All tables have Row Level Security enabled with public read access for `anon` and `authenticated` roles.
 
 ### API Response Format
