@@ -88,10 +88,10 @@ export async function getDuas(
 
     if (includeNone && concreteTags.length > 0) {
       query = query.or(
-        `tags.overlaps.{${concreteTags.join(",")}},tags.is.null`,
+        `tags.ov.{${concreteTags.join(",")}},tags.eq.{}`,
       );
     } else if (includeNone) {
-      query = query.is("tags", null);
+      query = query.eq("tags", "{}"); // the column is NOT NULL, untagged = empty array
     } else if (concreteTags.length > 0) {
       query = query.overlaps("tags", concreteTags);
     }
@@ -221,14 +221,12 @@ export async function getDuas(
   // }
 
   // Sort
-  let orderBy: { column: string; referencedTable?: string; ascending: boolean } =
+  let orderBy: { column: string; ascending: boolean } =
     { column: "page_views", ascending: false };
 
-  if (sort === "name_asc") {
-    orderBy = { column: "title", referencedTable: "dua_infos", ascending: true };
-  } else if (sort === "name_desc") {
-    orderBy = { column: "title", referencedTable: "dua_infos", ascending: false };
-  } else if (sort === "popularity_asc") {
+  const sortByName = sort === "name_asc" || sort === "name_desc";
+
+  if (sort === "popularity_asc") {
     orderBy = { column: "page_views", ascending: true };
   } else if (sort === "popularity_desc") {
     orderBy = { column: "page_views", ascending: false };
@@ -240,7 +238,28 @@ export async function getDuas(
   let duas: any[];
   let totalCount: number;
 
-  if (hasCollectionFilter) {
+  if (sortByName) {
+    // Same limitation: ordering by dua_infos.title only sorts inside the embedded
+    // rows, not the duas. Sort by the title in the first requested language.
+    const { data, error, count } = await query;
+    if (error) {
+      console.error("Error fetching duas:", JSON.stringify(error));
+      return createResponse(500, { error: "Internal Server Error" });
+    }
+    const titleOf = (dua: any): string => {
+      for (const code of languageCodes) {
+        const title = dua.dua_infos?.find((i: any) => i.language_code === code)?.title;
+        if (title) return title;
+      }
+      return dua.slug;
+    };
+    const direction = sort === "name_desc" ? -1 : 1;
+    const sorted = (data ?? []).sort((a: any, b: any) =>
+      direction * titleOf(a).localeCompare(titleOf(b), languageCodes[0], { numeric: true })
+    );
+    totalCount = count ?? sorted.length;
+    duas = sorted.slice(from, to + 1);
+  } else if (hasCollectionFilter) {
     const { data, error, count } = await query;
     if (error) {
       console.error("Error fetching duas:", JSON.stringify(error));
@@ -256,9 +275,9 @@ export async function getDuas(
     const { data, error, count } = await query
       .range(from, to)
       .order(orderBy.column, {
-        referencedTable: orderBy.referencedTable,
         ascending: orderBy.ascending,
-      });
+      })
+      .order("id"); // stable pages when page_views are equal
     if (error) {
       console.error("Error fetching duas:", JSON.stringify(error));
       return createResponse(500, { error: "Internal Server Error" });
