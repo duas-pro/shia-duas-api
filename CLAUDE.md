@@ -82,7 +82,7 @@ Core tables:
 - `live_reading_sessions` — rooms for live reading. Only `set_live_state()` / `end_live()` (owner) send to the private realtime channel `room:CODE`; participants listen and are counted (presence)
 - `error_reports`, `editor_invitations` — no direct access, only through functions (`report_error`, `list_reports`, `invite_editor` …)
 
-The admin works through functions in `20270102152000_admin.sql`; each one checks the rights in `translation_editors` itself. Check new migrations with `tests/db.mjs` (no Docker needed).
+The admin works through functions in `20270102172000_admin.sql`; each one checks the rights in `translation_editors` itself. Check new migrations with `tests/db.mjs` (no Docker needed).
 
 Changes to production data go through `../duas-pro-scripts/duaspro/write_rows.py` (reason required, dry run by default). Other service-role writes send an `x-audit` header (format: migration `20270102140000_add_audit_log.sql`), otherwise they are logged as "unknown". Inside SQL: `select set_config('audit.actor', '{"kind":"claude","reason":"…"}', true)`.
 
