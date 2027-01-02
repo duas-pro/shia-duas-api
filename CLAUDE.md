@@ -25,7 +25,7 @@ supabase functions serve --no-verify-jwt  # Serve all Edge Functions locally
 supabase db diff --schema public          # Generate migration from local schema changes
 ```
 
-Migrations live in `supabase/migrations/` and must follow the `<timestamp>_<description>.sql` naming convention. Edge Functions and migrations deploy automatically on push to `main`. This runs against the production database (`.github/workflows/deploy.yaml`); push only when the user asks, and push before the frontend if it depends on new migrations/RPCs. The Supabase CLI is pinned there (2.109.1) because newer versions make `db push` target the local stack by default.
+Migrations live in `supabase/migrations/` and must follow the `<timestamp>_<description>.sql` naming convention. Edge Functions and migrations deploy automatically on push to `main`. This runs against the production database (`.github/workflows/deploy.yaml`); pushing is allowed any time without asking (2027-01-02), but test migrations first, and push before the frontend if it depends on new migrations/RPCs. The Supabase CLI is pinned there (2.109.1) because newer versions make `db push` target the local stack by default.
 
 Open tasks for all duas.pro repos: `../duas-pro-frontend/docs/BACKLOG.md`.
 
