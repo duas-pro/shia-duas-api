@@ -96,6 +96,21 @@ await works("move with times", A, `select move_dua_line(1,1)`);
 ok("times stay", JSON.stringify(await q("select dua_line_id::int l,start_time_in_ms::int s from dua_lines_has_recitations order by 1")) === '[{"l":1,"s":500},{"l":2,"s":0}]', await q("select * from dua_lines_has_recitations"));
 await fails("tr cannot delete", B, `select delete_dua_line(2)`, /not allowed/);
 console.log(JSON.stringify((await works("overview", B, `select * from admin_overview()`, (r) => r.length === 2))[0]));
+// start times; line 1 is at 500, line 2 at 0, line 3 has none
+const times = (list, reason = "null") => `select save_start_times('${rec}','${JSON.stringify(list)}',${reason})`;
+const stored = async () => JSON.stringify(await q("select dua_line_id::int l,start_time_in_ms::int s from dua_lines_has_recitations order by 1"));
+await fails("tr cannot set times", B, times([{ line_id: 1, old: 500, ms: 1 }]), /not allowed/);
+await fails("guest cannot set times", null, times([{ line_id: 1, old: 500, ms: 1 }]), /permission denied/);
+await fails("negative time", A, times([{ line_id: 1, old: 500, ms: -1 }]), /invalid start time/);
+await fails("line of another dua", A, times([{ line_id: 99, old: null, ms: 1 }]), /unknown line/);
+await fails("unknown recording", A, `select save_start_times('${A}','[]')`, /unknown recitation/);
+await fails("stale time undoes all", A, times([{ line_id: 1, old: 500, ms: 7 }, { line_id: 2, old: 9, ms: 8 }]), /conflict/);
+await fails("time set by someone else", A, times([{ line_id: 1, old: null, ms: 7 }]), /conflict/);
+ok("nothing changed", (await stored()) === '[{"l":1,"s":500},{"l":2,"s":0}]', await stored());
+await works("change, add, remove, keep", A, times([{ line_id: 1, old: 500, ms: null }, { line_id: 2, old: 0, ms: 1200 }, { line_id: 3, old: null, ms: 0 }], "'Zeiten'"), (r) => r[0].save_start_times === 3);
+ok("times saved", (await stored()) === '[{"l":2,"s":1200},{"l":3,"s":0}]', await stored());
+await works("same time is no change", A, times([{ line_id: 2, old: 1200, ms: 1200 }]), (r) => r[0].save_start_times === 0);
+await works("times in history", A, `select * from list_history('one')`, (r) => r.find((x) => x.reason === "Zeiten")?.total === 3);
 // invitations
 await fails("tr cannot invite", B, `select invite_editor('x','{de}')`, /not allowed/);
 const tok = (await works("invite", A, `select invite_editor('Ali','{de,fa}') t`))[0].t;
